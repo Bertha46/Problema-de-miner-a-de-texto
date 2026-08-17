@@ -1,0 +1,63 @@
+---
+title: "Actividad 9 - Minería de Texto"
+author: "Bertha Delmira Mero Castro"
+date: "`r format(Sys.Date(), '%Y-%m-%d')`"
+output:
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+library(readr)
+library(knitr)
+```
+
+# 1. Datos y metadatos
+- Estudiante: Bertha Delmira Mero Castro  
+- Fecha: `r Sys.Date()`  
+- Archivos analizados: contenidos en la carpeta `datos/` (por ejemplo `dataset.csv`)
+
+# 2. Resumen del proceso
+Se realizaron los pasos solicitados: carga, limpieza, tokenización, EDA (distribución temporal, frecuencias, total de palabras, longitud media, stopwords), representación gráfica, nube de palabras, bigramas y análisis de sentimientos con léxico en español.
+
+# 3. Inspección de datos
+```{r head-data, echo=FALSE}
+if (file.exists("resultados/tweets_longitud_y_meta.csv")) {
+  df <- read_csv("resultados/tweets_longitud_y_meta.csv", show_col_types = FALSE)
+  kable(head(df, 10))
+} else {
+  cat("Ejecuta primero 'Actividad9_Mineria_Texto_Bertha_ES_run.R' para generar los archivos en 'resultados/'.")
+}
+```
+
+# 4. Distribución temporal
+```{r distribucion, echo=FALSE}
+if (file.exists("resultados/distribucion_temporal.png")) knitr::include_graphics("resultados/distribucion_temporal.png") else cat("No hay gráfico temporal generado.")
+```
+
+# 5. Frecuencia de palabras (Top)
+```{r top-palabras, echo=FALSE}
+if (file.exists("resultados/top_palabras.png")) knitr::include_graphics("resultados/top_palabras.png") else cat("Genera 'top_palabras.png' ejecutando el script.")
+```
+
+# 6. Bigramas (tabla)
+```{r bigrams, echo=FALSE}
+if (file.exists("resultados/bigrams_frecuencias.csv")) {
+  bigrams <- read_csv("resultados/bigrams_frecuencias.csv", show_col_types = FALSE)
+  kable(head(bigrams, 20))
+} else cat("Genera 'bigrams_frecuencias.csv' ejecutando el script.")
+```
+
+# 7. Análisis de sentimiento (español)
+```{r sentimiento, echo=FALSE}
+if (file.exists("resultados/sentimiento_por_tweet_es.csv")) {
+  sent <- read_csv("resultados/sentimiento_por_tweet_es.csv", show_col_types = FALSE)
+  kable(head(sent, 20))
+}
+if (file.exists("resultados/sentimiento_por_tweet_es.png")) knitr::include_graphics("resultados/sentimiento_por_tweet_es.png")
+```
+
+# 8. Conclusiones
+```{r include-conclusiones, echo=FALSE}
+if (file.exists("resultados/CONCLUSIONES_Bertha.txt")) cat(read_file("resultados/CONCLUSIONES_Bertha.txt")) else cat("No se encontró el archivo de conclusiones.")
+```

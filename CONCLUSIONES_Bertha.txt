@@ -1,0 +1,22 @@
+Conclusiones - Actividad 9 (Bertha Delmira Mero Castro)
+
+1) Resumen de hallazgos:
+   - Revisa 'resultados/tweets_longitud_y_meta.csv' para número de registros procesados.
+   - Total de tokens tras limpieza: ver 'resultados/palabras_frecuencias.csv'.
+   - Palabras recurrentes y bigrams en 'top_palabras.png' y 'bigrams_frecuencias.csv'.
+
+2) Aprendizaje personal:
+   - Aprendí el flujo completo: carga, normalización de codificación, limpieza, tokenización y visualización con tidytext y ggplot2.
+   - Entendí la importancia de usar léxicos adecuados para el idioma de los textos.
+
+3) Limitaciones:
+   - Análisis de sentimiento con léxicos en inglés (bing/nrc) no es suficiente para textos en español.
+   - La interpretación de emojis/íconos no está incluida.
+
+4) Recomendaciones:
+   - Usar lexicon de sentimiento en español o traducir los textos antes del análisis.
+   - Ampliar análisis con LDA y análisis por segmentos temporales.
+
+Firma:
+Bertha Delmira Mero Castro
+Fecha: 2026-08-17
