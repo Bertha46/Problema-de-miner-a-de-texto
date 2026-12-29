@@ -1,0 +1,4 @@
+archivo_origen,status_id,fecha_original,fecha_parseada,texto_utf8,sentiment_score,n_matches,etiqueta_sentimiento
+dataset.csv,1619426870289907712,2023-01-28 20:07:08,2023-01-28T20:07:08Z,https://t.co/sgWfZV6M89,0,0,neutral
+dataset.csv,1618007048993800192,2023-01-24 22:05:16,2023-01-24T22:05:16Z,https://t.co/DHoIdHEN9L https://t.co/txWQpIalxr,0,0,neutral
+dataset.csv,1618005949113077760,2023-01-24 22:00:54,2023-01-24T22:00:54Z,Camilo y @Camila_Cabello ”¥”¥”¥,0,0,neutral

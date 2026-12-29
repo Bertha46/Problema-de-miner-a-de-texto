@@ -11,17 +11,16 @@
 # install.packages(c("tidyverse","tidytext","lubridate","stringr","wordcloud2","widyr",
 #                    "ggplot2","scales","stopwords","stringi","readr","htmlwidgets","knitr","rmarkdown","tinytex"))
 
-library(tidyverse)
-library(tidytext)
-library(lubridate)
-library(stringr)
-library(wordcloud2)
-library(widyr)
-library(ggplot2)
-library(scales)
-library(stopwords)
-library(stringi)
-library(readr)
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(tidytext)
+  library(lubridate)
+  library(stringr)
+  library(ggplot2)
+  library(scales)
+  library(stringi)
+  library(readr)
+})
 
 # Configuración ----
 estudiante <- "Bertha Delmira Mero Castro"
@@ -92,9 +91,10 @@ df <- datos %>%
 df <- df %>%
   mutate(
     texto_original = replace_na(texto_original, ""),
-    texto_utf8 = stringi::stri_encode(texto_original, from = "", to = "UTF-8"),
+    texto_utf8 = stringi::stri_enc_toutf8(texto_original),
+    texto_utf8 = str_replace_all(texto_utf8, "ðŸ", ""),
+    texto_utf8 = str_replace_all(texto_utf8, "🔥", ""),
     texto_utf8 = stringi::stri_trans_general(texto_utf8, "NFKC"),
-    texto_utf8 = ifelse(str_detect(texto_utf8, "Ã|â"), stringi::stri_encode(texto_original, from = "latin1", to = "UTF-8"), texto_utf8),
     texto_utf8 = str_squish(texto_utf8)
   )
 
@@ -113,8 +113,9 @@ df <- df %>% mutate(texto_limpio = limpiar_texto(texto_utf8))
 # Parsear fechas (si aplica) ----
 if(col_date %in% names(datos)) {
   df <- df %>% mutate(
-    fecha_parseada = parse_date_time(fecha_original,
-                                    orders = c("Y-m-dT%H:%M:%SZ","Y-%m-%d %H:%M:%S","Y/%m/%d %H:%M:%S","d/%m/%Y %H:%M")),
+    fecha_parseada = parse_date_time(str_replace(fecha_original, "Z$", ""),
+                                    orders = c("ymd HMS","ymd HM","ymd","dmy HM","dmy",
+                                               "ymd HMS","ymd HMSz")),
     fecha = as_date(fecha_parseada)
   )
   if(all(is.na(df$fecha_parseada))) cat("Advertencia: no se pudieron parsear las fechas con formatos comunes.\n")
@@ -125,8 +126,20 @@ if(col_date %in% names(datos)) {
 # Tokenización y stopwords (español) ----
 tokens <- df %>% select(archivo_origen, status_id, texto_limpio, fecha_parseada, fecha) %>% unnest_tokens(palabra, texto_limpio)
 
-sw_es <- stopwords::stopwords("es", source = "stopwords-iso")
-sw_en <- stopwords::stopwords("en", source = "snowball")
+if(requireNamespace("stopwords", quietly = TRUE)) {
+  sw_es <- stopwords::stopwords("es", source = "stopwords-iso")
+  sw_en <- stopwords::stopwords("en", source = "snowball")
+} else {
+  sw_es <- c("a","al","algo","aunque","cada","como","con","contra","cuando","de","del",
+             "desde","donde","e","el","ella","ellas","ellos","en","entre","es","esa",
+             "esas","ese","eso","esos","esta","estas","este","estos","y","ya","la","las",
+             "lo","los","más","me","mi","mis","ni","no","nos","nosotras","nosotros","o",
+             "otra","otras","otro","otros","para","pero","por","porque","que","qué","se",
+             "sin","sobre","su","sus","te","tiene","todo","todos","tu","tus","un","una",
+             "unas","uno","unos","y","yo")
+  sw_en <- c("a","and","as","at","for","from","in","is","of","on","or","that","the",
+             "this","to","with")
+}
 stop_custom <- tibble(palabra = unique(c(sw_es, sw_en, "rt", "via", "https", "http")))
 
 tokens_limpios <- tokens %>%
@@ -160,12 +173,24 @@ if(!all(is.na(df$fecha))) {
 # Wordcloud (opcional: HTML interactivo) ----
 wc_data <- frecuencia_palabras %>% slice_max(n, n = 200)
 if(nrow(wc_data) > 0) {
-  try({
-    htmlwidgets::saveWidget(wordcloud2::wordcloud2(wc_data, size = 0.6),
-                            file.path(output_dir, "nube_palabras.html"),
-                            selfcontained = FALSE)
-    cat("Nube de palabras guardada en resultados/nube_palabras.html\n")
-  }, silent = TRUE)
+  if(requireNamespace("wordcloud2", quietly = TRUE)) {
+    try({
+      htmlwidgets::saveWidget(wordcloud2::wordcloud2(wc_data, size = 0.6),
+                              file.path(output_dir, "nube_palabras.html"),
+                              selfcontained = FALSE)
+      cat("Nube de palabras guardada en resultados/nube_palabras.html\n")
+    }, silent = TRUE)
+  } else {
+    html_palabras <- paste0(
+      "<!doctype html><html><head><meta charset='utf-8'><title>Nube de palabras</title>",
+      "<style>body{font-family:sans-serif;padding:20px}li{margin:4px}</style></head><body>",
+      "<h1>Palabras frecuentes</h1><ol><li>",
+      paste(wc_data$palabra, " (", wc_data$n, ")", sep = "", collapse = "</li><li>"),
+      "</li></ol></body></html>"
+    )
+    writeLines(html_palabras, file.path(output_dir, "nube_palabras.html"), useBytes = TRUE)
+    cat("Nube de palabras como HTML simple guardada en resultados/nube_palabras.html\n")
+  }
 }
 
 # Bigramas ----

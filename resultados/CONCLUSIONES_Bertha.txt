@@ -1,0 +1,12 @@
+Conclusiones - Actividad 9 (Bertha Delmira Mero Castro)
+
+Registros procesados: 3
+Total de tokens tras limpieza: 1
+- Revisar los archivos en 'resultados/' para detalles (palabras_frecuencias.csv, bigrams_frecuencias.csv, sentimiento_por_tweet_es.csv).
+
+Limitaciones:
+- El score es una suma simple de palabras positivas/negativas; puede normalizarse por longitud del tweet.
+- Emojis y sarcasmo no se analizan en este método léxico.
+
+Recomendaciones:
+- Si deseas mayor precisión, usa un lexicón anotado manualmente para tu dominio o modelos aprendidos supervisados.

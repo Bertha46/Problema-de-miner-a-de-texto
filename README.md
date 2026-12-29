@@ -31,6 +31,8 @@ Los resultados se guardan automáticamente en la carpeta `resultados/`.
 
 - `Actividad9_Mineria_Texto_Bertha_ES_run.R`: carga, limpieza, tokenización y análisis principal.
 - `Informe_Actividad9_Bertha_ES.Rmd`: informe reproducible en R Markdown.
+- `Informe_Actividad9_Bertha_ES.pdf`: informe PDF generado.
+- `Entrega_Mineria_Texto_Bertha.zip`: paquete completo listo para entregar.
 - `datos/dataset.csv`: ejemplo de datos de entrada.
 - `CONCLUSIONES_Bertha.txt`: conclusiones adicionales del proyecto.
 
