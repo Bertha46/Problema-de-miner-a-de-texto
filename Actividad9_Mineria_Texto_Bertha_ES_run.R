@@ -39,14 +39,36 @@ if(length(csv_files) == 0) stop("No se encontraron archivos CSV en 'datos/'. Col
 cat("Archivos detectados:\n"); print(basename(csv_files))
 
 read_csv_seguro <- function(path) {
-  df <- tryCatch(readr::read_csv(path, locale = locale(encoding = "UTF-8"), guess_max = 10000),
-                 error = function(e) NULL)
-  if(is.null(df)) df <- readr::read_csv(path, locale = locale(encoding = "ISO-8859-1"), guess_max = 10000)
+  encabezados <- tryCatch(
+    readr::read_csv(path, locale = locale(encoding = "UTF-8"), n_max = 0,
+                    show_col_types = FALSE),
+    error = function(e) NULL
+  )
+  if(is.null(encabezados)) {
+    encabezados <- readr::read_csv(path, locale = locale(encoding = "ISO-8859-1"),
+                                   n_max = 0, show_col_types = FALSE)
+  }
+
+  columnas_minimas <- intersect(c("status_id", "created_at", "text"),
+                                names(encabezados))
+  df <- tryCatch(
+    readr::read_csv(path, locale = locale(encoding = "UTF-8"),
+                    guess_max = 10000, col_select = all_of(columnas_minimas),
+                    show_col_types = FALSE),
+    error = function(e) NULL
+  )
+  if(is.null(df)) {
+    df <- readr::read_csv(path, locale = locale(encoding = "ISO-8859-1"),
+                          guess_max = 10000, col_select = all_of(columnas_minimas),
+                          show_col_types = FALSE)
+  }
   return(df)
 }
 
-datos_list <- lapply(csv_files, read_csv_seguro)
-for(i in seq_along(datos_list)) datos_list[[i]] <- datos_list[[i]] %>% mutate(archivo_origen = basename(csv_files[i]))
+datos_list <- lapply(seq_along(csv_files), function(i) {
+  read_csv_seguro(csv_files[i]) %>%
+    mutate(archivo_origen = basename(csv_files[i]))
+})
 datos <- bind_rows(datos_list)
 cat("Filas leídas:", nrow(datos), " Columnas:", ncol(datos), "\n\n")
 
@@ -64,7 +86,7 @@ df <- datos %>%
     texto_original = as.character(.data[[col_text]]),
     fecha_original = if(col_date %in% names(datos)) as.character(.data[[col_date]]) else NA_character_
   ) %>%
-  select(archivo_origen, status_id, texto_original, fecha_original, everything())
+  select(archivo_origen, status_id, texto_original, fecha_original)
 
 # Normalizar codificación y limpieza básica ----
 df <- df %>%
@@ -139,7 +161,9 @@ if(!all(is.na(df$fecha))) {
 wc_data <- frecuencia_palabras %>% slice_max(n, n = 200)
 if(nrow(wc_data) > 0) {
   try({
-    htmlwidgets::saveWidget(wordcloud2::wordcloud2(wc_data, size = 0.6), file.path(output_dir, "nube_palabras.html"), selfcontained = TRUE)
+    htmlwidgets::saveWidget(wordcloud2::wordcloud2(wc_data, size = 0.6),
+                            file.path(output_dir, "nube_palabras.html"),
+                            selfcontained = FALSE)
     cat("Nube de palabras guardada en resultados/nube_palabras.html\n")
   }, silent = TRUE)
 }
@@ -155,21 +179,31 @@ cat("Bigramas guardados en resultados/bigrams_frecuencias.csv\n")
 cat("Descargando lexicón español desde GitHub (pos/neg lemas grandes)...\n")
 lex_pos_url <- "https://raw.githubusercontent.com/ValenAlaniz/Spanish-Tweets-Sentiment-Analysis/main/datos/lexico_pos_lemas_grande.csv"
 lex_neg_url <- "https://raw.githubusercontent.com/ValenAlaniz/Spanish-Tweets-Sentiment-Analysis/main/datos/lexico_neg_lemas_grande.csv"
+lex_cache <- file.path(output_dir, "lexicon_es_github.csv")
 
-lex_pos <- tryCatch(readr::read_csv(lex_pos_url, col_names = FALSE, show_col_types = FALSE), error = function(e) NULL)
-lex_neg <- tryCatch(readr::read_csv(lex_neg_url, col_names = FALSE, show_col_types = FALSE), error = function(e) NULL)
-
-if(!is.null(lex_pos) & !is.null(lex_neg)) {
-  pos <- lex_pos %>% rename(word = 1) %>% mutate(sentiment = "positive")
-  neg <- lex_neg %>% rename(word = 1) %>% mutate(sentiment = "negative")
-  lex_es <- bind_rows(pos, neg) %>% mutate(word = str_to_lower(word)) %>% distinct(word, sentiment)
-  write_csv(lex_es, file.path(output_dir, "lexicon_es_github.csv"))
-  cat("Lexicón español descargado y guardado en resultados/lexicon_es_github.csv (entradas:", nrow(lex_es), ")\n")
+if(file.exists(lex_cache)) {
+  lex_es <- readr::read_csv(lex_cache, show_col_types = FALSE)
+  cat("Lexicón español cargado desde caché local (entradas:", nrow(lex_es), ")\n")
 } else {
-  cat("No fue posible descargar lexicón desde GitHub. Se usará lexicón de ejemplo incorporado.\n")
-  lex_pos_ej <- c("bueno","excelente","feliz","alegre","encanta","amor","increible","gracias","grandioso","mejor","ganador")
-  lex_neg_ej <- c("malo","triste","odio","horrible","peor","perdió","derrota","lamentable","queja")
-  lex_es <- tibble(word = c(lex_pos_ej, lex_neg_ej), sentiment = c(rep("positive", length(lex_pos_ej)), rep("negative", length(lex_neg_ej))))
+  lex_pos <- tryCatch(readr::read_csv(lex_pos_url, col_names = FALSE, show_col_types = FALSE),
+                      error = function(e) NULL)
+  lex_neg <- tryCatch(readr::read_csv(lex_neg_url, col_names = FALSE, show_col_types = FALSE),
+                      error = function(e) NULL)
+
+  if(!is.null(lex_pos) & !is.null(lex_neg)) {
+    pos <- lex_pos %>% rename(word = 1) %>% mutate(sentiment = "positive")
+    neg <- lex_neg %>% rename(word = 1) %>% mutate(sentiment = "negative")
+    lex_es <- bind_rows(pos, neg) %>% mutate(word = str_to_lower(word)) %>% distinct(word, sentiment)
+    write_csv(lex_es, lex_cache)
+    cat("Lexicón español descargado y guardado en resultados/lexicon_es_github.csv (entradas:", nrow(lex_es), ")\n")
+  } else {
+    cat("No fue posible descargar lexicón desde GitHub. Se usará lexicón de ejemplo incorporado.\n")
+    lex_pos_ej <- c("bueno","excelente","feliz","alegre","encanta","amor","increible","gracias","grandioso","mejor","ganador")
+    lex_neg_ej <- c("malo","triste","odio","horrible","peor","perdió","derrota","lamentable","queja")
+    lex_es <- tibble(word = c(lex_pos_ej, lex_neg_ej),
+                     sentiment = c(rep("positive", length(lex_pos_ej)),
+                                   rep("negative", length(lex_neg_ej))))
+  }
 }
 
 # Análisis de sentimiento en español ----
